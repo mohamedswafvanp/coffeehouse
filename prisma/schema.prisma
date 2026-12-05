@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id             String      @id @default(cuid())
+  role           String
+  supplierId     String?     @unique
+  name           String
+  phone          String?
+  passwordHash   String
+  active         Boolean     @default(true)
+  failedAttempts Int         @default(0)
+  lockedUntil    DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  auditLogs      AuditLog[]
+}
+
+model Category {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  sortOrder Int        @default(0)
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  items     MenuItem[]
+}
+
+model MenuItem {
+  id         String      @id @default(cuid())
+  name       String
+  pricePaise Int
+  categoryId String
+  active     Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  category   Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@unique([categoryId, name])
+  @@index([categoryId])
+}
+
+model Order {
+  id                String      @id @default(cuid())
+  orderNo           String      @unique
+  supplierId        String
+  supplierName      String?
+  tableNo           String?
+  type              String      @default("DINE_IN")
+  status            String      @default("PLACED")
+  subtotalPaise     Int
+  taxPaise          Int
+  totalPaise        Int
+  note              String?
+  cancellationReason String?
+  cancelledAt       DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  items             OrderItem[]
+  printJobs         PrintJob[]
+
+  @@index([createdAt])
+  @@index([supplierId])
+  @@index([status])
+}
+
+model OrderItem {
+  id           String   @id @default(cuid())
+  orderId      String
+  menuItemId   String?
+  nameSnapshot String
+  pricePaise   Int
+  qty          Int
+  note         String?
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem     MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}
+
+model Expense {
+  id            String   @id @default(cuid())
+  date          DateTime @default(now())
+  category      String
+  amountPaise   Int
+  paymentMethod String
+  note          String?
+  receiptPath   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([date])
+  @@index([category])
+}
+
+model Setting {
+  id               String   @id @default("shop")
+  shopName         String   @default("COFFEE HOUSE")
+  tagline          String   @default("Imagination and Inspiration")
+  address          String   @default("Puzhal-Ambattur Road, Surappettu - 600 066")
+  branches         String   @default("Potheri, Rathinamangalam, Thailavaram")
+  phone            String?
+  gstin            String?
+  footer           String   @default("Thank you! Visit again")
+  taxPercent       Float    @default(0)
+  autoPrint        Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model PrinterConfig {
+  id                 String   @id @default("printers")
+  mode               String   @default("NETWORK")
+  kitchenIp          String?
+  cashierIp          String?
+  port               Int      @default(9100)
+  kitchenDrawerKick  Boolean  @default(false)
+  cashierDrawerKick  Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
+}
+
+model PrintJob {
+  id          String    @id @default(cuid())
+  orderId     String?
+  kind        String
+  status      String    @default("PENDING")
+  mode        String    @default("NETWORK")
+  printerType String?
+  printerIp   String?
+  payload     String
+  attempts    Int       @default(0)
+  lastError   String?
+  nextRetryAt DateTime?
+  claimedBy   String?
+  claimedAt   DateTime?
+  printedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  order       Order?    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([orderId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  action     String
+  actorId    String?
+  actorName  String?
+  role       String?
+  details    String?
+  ip         String?
+  createdAt  DateTime @default(now())
+  user       User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([action])
+}
+
+model DailyCounter {
+  key   String @id
+  value Int    @default(0)
+}

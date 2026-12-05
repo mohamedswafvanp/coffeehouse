@@ -1,0 +1,14 @@
+{
+  "name": "coffee-house-print-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "dotenv": "17.2.3",
+    "node-thermal-printer": "4.6.1",
+    "printer": "0.4.0"
+  }
+}
