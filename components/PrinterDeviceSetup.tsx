@@ -67,8 +67,8 @@ export function PrinterDeviceSetup() {
       ) : (
         <div className="space-y-3">
           <p className="text-xs text-cream/55">
-            Tap Pair, then choose the printer in Chrome&apos;s Bluetooth chooser. Pairing is saved in this browser on
-            this device only.
+            Tap Pair, then choose the printer in Chrome&apos;s Bluetooth chooser. Keep this tab open while taking
+            orders; after a reload, tap Re-pair.
           </p>
           {STATIONS.map(({ kind, label }) => {
             const current = assigned[kind];

@@ -46,6 +46,11 @@ const STORAGE_PREFIX = "coffee.printer.";
 const CHUNK_SIZE = 20;
 const CHUNK_DELAY_MS = 12;
 
+// Chrome on Android does not expose navigator.bluetooth.getDevices(), so keep
+// the BluetoothDevice objects from this page session in memory. Printing keeps
+// working until the page reloads; after a reload the user must re-pair.
+const deviceCache = new Map<PrinterKind, BluetoothDevice>();
+
 // Common BLE service UUIDs used by ESC/POS thermal printers. Web Bluetooth can
 // only reach services that are declared up front, so include the usual suspects.
 const PRINTER_SERVICES = [
@@ -100,6 +105,7 @@ export function setDevice(kind: PrinterKind, device: PrinterDevice | null) {
   if (typeof window === "undefined") return;
   if (!device) {
     window.localStorage.removeItem(storageKey(kind));
+    deviceCache.delete(kind);
     return;
   }
   window.localStorage.setItem(storageKey(kind), JSON.stringify(device));
@@ -132,6 +138,7 @@ export async function pairPrinter(kind: PrinterKind): Promise<PrinterDevice> {
   }
 
   setDevice(kind, descriptor);
+  deviceCache.set(kind, device);
   return descriptor;
 }
 
@@ -144,7 +151,8 @@ export async function printBase64(base64: string, kind: PrinterKind) {
     throw new Error("Web Bluetooth is not available. Open this site in Chrome on Android over HTTPS.");
   }
 
-  const device = await findRemembered(bluetooth, stored);
+  const device = deviceCache.get(kind) ?? (await findRemembered(bluetooth, stored));
+  deviceCache.set(kind, device);
   const { server, characteristic } = await connectWritable(device);
 
   try {
@@ -156,7 +164,9 @@ export async function printBase64(base64: string, kind: PrinterKind) {
 
 async function findRemembered(bluetooth: Bluetooth, stored: PrinterDevice): Promise<BluetoothDevice> {
   if (!bluetooth.getDevices) {
-    throw new Error("This browser cannot reconnect to a paired printer. Use Chrome on Android.");
+    throw new Error(
+      `Chrome cannot reconnect to "${stored.name}" after a page reload. Open Settings → Bluetooth printer pairing and tap Re-pair.`,
+    );
   }
 
   const devices = await bluetooth.getDevices();
