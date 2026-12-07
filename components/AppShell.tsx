@@ -23,6 +23,7 @@ import {
 import clsx from "clsx";
 import { apiFetch } from "@/lib/client";
 import type { Role } from "@/lib/session";
+import { DeveloperCredit } from "@/components/ui";
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ size?: number }> };
 
@@ -171,6 +172,9 @@ export function AppShell({
         )}
 
         <main className="mx-auto w-full max-w-[1500px] p-3 pb-16 md:p-6">{children}</main>
+        <footer className="border-t border-roast-700 px-3 py-3 text-center md:px-6">
+          <DeveloperCredit />
+        </footer>
       </div>
     </div>
   );

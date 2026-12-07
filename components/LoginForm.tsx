@@ -9,6 +9,7 @@ import { z } from "zod";
 import { apiFetch } from "@/lib/client";
 import { loginSchema } from "@/lib/validation";
 import type { Role } from "@/lib/session";
+import { DeveloperCredit } from "@/components/ui";
 
 type LoginValues = z.input<typeof loginSchema>;
 
@@ -129,6 +130,9 @@ export function LoginForm({ next }: { next: string | null }) {
               {busy ? "Signing in..." : "Sign in"}
             </button>
           </form>
+        </div>
+        <div className="mt-6 text-center">
+          <DeveloperCredit />
         </div>
       </div>
     </main>

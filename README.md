@@ -187,6 +187,13 @@ npm run build
 
 Tests cover session signing/expiry, login lockout, role protection, and order totals. The auth and role tests create temporary users, so point `DATABASE_URL` at a throwaway database before running them.
 
+## Developer
+
+Built and maintained by **Mohamed Swafvan P** at **SafBinaries**, a small IT firm.
+
+- Instagram: [@safbinaries](https://www.instagram.com/safbinaries)
+- Contact: +919847569196
+
 ## Production notes
 
 - On Vercel the default build (`prisma generate && next build`) is enough; no custom output is required.

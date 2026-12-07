@@ -1,4 +1,53 @@
 import clsx from "clsx";
+import { Building2, Code2, Instagram, Phone } from "lucide-react";
+
+export const developerInfo = {
+  company: "SafBinaries",
+  firm: "A small IT firm",
+  developer: "Mohamed Swafvan P",
+  instagram: "safbinaries",
+  phone: "+919847569196",
+} as const;
+
+export function DeveloperCredit({ detailed = false }: { detailed?: boolean }) {
+  if (!detailed) {
+    return (
+      <p className="text-xs leading-relaxed text-cream/45">
+        Developed by <span className="font-semibold text-cream/70">{developerInfo.developer}</span> · {developerInfo.company} · Instagram @{developerInfo.instagram} · {developerInfo.phone}
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-3 text-sm text-cream/70">
+      <div className="flex items-center gap-3">
+        <Building2 size={18} className="shrink-0 text-gold" />
+        <div>
+          <p className="font-bold text-cream">{developerInfo.company}</p>
+          <p className="text-xs text-cream/50">{developerInfo.firm} · Software design and development</p>
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <Code2 size={18} className="shrink-0 text-gold" />
+        <p>
+          Developed by <span className="font-semibold text-cream">{developerInfo.developer}</span>
+        </p>
+      </div>
+      <a href={`tel:${developerInfo.phone}`} className="flex items-center gap-3 hover:text-gold">
+        <Phone size={18} className="shrink-0 text-gold" />
+        {developerInfo.phone}
+      </a>
+      <a
+        href={`https://www.instagram.com/${developerInfo.instagram}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center gap-3 hover:text-gold"
+      >
+        <Instagram size={18} className="shrink-0 text-gold" />@{developerInfo.instagram}
+      </a>
+    </div>
+  );
+}
 
 export function Button({
   children,
