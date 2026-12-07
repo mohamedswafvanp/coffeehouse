@@ -46,10 +46,9 @@ export async function queuePrintJobs(
   config: PrintConfig,
   kinds: ("KITCHEN" | "CASHIER")[] = ["KITCHEN", "CASHIER"],
 ) {
-  const jobs = [];
-  for (const kind of kinds) {
-    jobs.push(
-      await prisma.printJob.create({
+  const jobs = await Promise.all(
+    kinds.map((kind) =>
+      prisma.printJob.create({
         data: {
           orderId: data.orderId ?? null,
           kind,
@@ -59,17 +58,17 @@ export async function queuePrintJobs(
           payload: JSON.stringify({ ...data, kind }),
         },
       }),
-    );
-  }
+    ),
+  );
 
   const results = [];
   if (config.mode === "NETWORK" && config.autoPrint) {
-    for (const job of jobs) results.push(await attemptPrintJob(job.id));
+    results.push(...(await Promise.all(jobs.map((job) => attemptPrintJob(job.id, config)))));
   }
   return { jobs, results };
 }
 
-export async function attemptPrintJob(jobId: string) {
+export async function attemptPrintJob(jobId: string, config?: PrintConfig) {
   const job = await prisma.printJob.findUnique({ where: { id: jobId } });
   if (!job || job.status === "PRINTED" || job.mode !== "NETWORK") {
     return { jobId, status: job?.status ?? "MISSING", printed: false, message: "Waiting for print agent" };
@@ -78,14 +77,14 @@ export async function attemptPrintJob(jobId: string) {
     return { jobId, status: job.status, printed: false, message: "No printer IP configured" };
   }
 
-  const config = await getPrintConfig();
+  const printConfig = config ?? (await getPrintConfig());
   try {
     const data = JSON.parse(job.payload) as ReceiptData;
     await sendNetworkPrint({
       host: job.printerIp,
-      port: config.port,
+      port: printConfig.port,
       data,
-      drawerKick: drawerKickFor(job.kind, config),
+      drawerKick: drawerKickFor(job.kind, printConfig),
     });
     await prisma.printJob.update({
       where: { id: job.id },

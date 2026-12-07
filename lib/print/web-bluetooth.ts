@@ -31,6 +31,7 @@ type BluetoothDevice = {
   id: string;
   name?: string | null;
   gatt?: GattServer;
+  addEventListener?(type: "gattserverdisconnected", listener: () => void): void;
 };
 
 type Bluetooth = {
@@ -46,10 +47,40 @@ const STORAGE_PREFIX = "coffee.printer.";
 const CHUNK_SIZE = 20;
 const CHUNK_DELAY_MS = 12;
 
-// Chrome on Android does not expose navigator.bluetooth.getDevices(), so keep
-// the BluetoothDevice objects from this page session in memory. Printing keeps
-// working until the page reloads; after a reload the user must re-pair.
+// Keep paired devices (and their open GATT channel) in memory so printing never
+// re-opens the chooser. Where Chrome exposes navigator.bluetooth.getDevices()
+// the saved devices are also restored after a reload without asking the user.
 const deviceCache = new Map<PrinterKind, BluetoothDevice>();
+
+type Connection = {
+  server: GattServer;
+  characteristic: GattCharacteristic;
+};
+
+const connectionCache = new Map<PrinterKind, Connection>();
+let warmPromise: Promise<void> | null = null;
+
+export async function warmPrinters() {
+  if (warmPromise) return warmPromise;
+  warmPromise = (async () => {
+    const bluetooth = getBluetooth();
+    if (!bluetooth?.getDevices) return;
+    let permitted: BluetoothDevice[] = [];
+    try {
+      permitted = await bluetooth.getDevices();
+    } catch {
+      return;
+    }
+    for (const kind of ["KITCHEN", "CASHIER"] as PrinterKind[]) {
+      if (deviceCache.has(kind)) continue;
+      const stored = getDevice(kind);
+      if (!stored) continue;
+      const device = permitted.find((item) => item.id === stored.id);
+      if (device) deviceCache.set(kind, device);
+    }
+  })().catch(() => undefined);
+  return warmPromise;
+}
 
 // Common BLE service UUIDs used by ESC/POS thermal printers. Web Bluetooth can
 // only reach services that are declared up front, so include the usual suspects.
@@ -106,6 +137,9 @@ export function setDevice(kind: PrinterKind, device: PrinterDevice | null) {
   if (!device) {
     window.localStorage.removeItem(storageKey(kind));
     deviceCache.delete(kind);
+    const connection = connectionCache.get(kind);
+    if (connection?.server.connected) connection.server.disconnect();
+    connectionCache.delete(kind);
     return;
   }
   window.localStorage.setItem(storageKey(kind), JSON.stringify(device));
@@ -128,8 +162,8 @@ export async function pairPrinter(kind: PrinterKind): Promise<PrinterDevice> {
   };
 
   try {
-    const { server } = await connectWritable(device);
-    server.disconnect();
+    const { server, characteristic } = await connectWritable(device);
+    rememberConnection(kind, device, server, characteristic);
   } catch {
     device.gatt?.disconnect();
     throw new Error(
@@ -142,30 +176,53 @@ export async function pairPrinter(kind: PrinterKind): Promise<PrinterDevice> {
   return descriptor;
 }
 
+function rememberConnection(
+  kind: PrinterKind,
+  device: BluetoothDevice,
+  server: GattServer,
+  characteristic: GattCharacteristic,
+) {
+  connectionCache.set(kind, { server, characteristic });
+  device.addEventListener?.("gattserverdisconnected", () => {
+    connectionCache.delete(kind);
+  });
+}
+
 export async function printBase64(base64: string, kind: PrinterKind) {
   const stored = getDevice(kind);
   if (!stored) throw new Error(`No ${kind.toLowerCase()} printer paired on this device`);
+
+  const characteristic = await writableCharacteristic(kind, stored);
+  try {
+    await writeAll(characteristic, base64ToBytes(base64));
+  } catch (error) {
+    connectionCache.delete(kind);
+    throw error;
+  }
+}
+
+async function writableCharacteristic(kind: PrinterKind, stored: PrinterDevice) {
+  const cached = connectionCache.get(kind);
+  if (cached?.server.connected) return cached.characteristic;
 
   const bluetooth = getBluetooth();
   if (!bluetooth) {
     throw new Error("Web Bluetooth is not available. Open this site in Chrome on Android over HTTPS.");
   }
 
+  await warmPrinters();
   const device = deviceCache.get(kind) ?? (await findRemembered(bluetooth, stored));
   deviceCache.set(kind, device);
-  const { server, characteristic } = await connectWritable(device);
 
-  try {
-    await writeAll(characteristic, base64ToBytes(base64));
-  } finally {
-    server.disconnect();
-  }
+  const { server, characteristic } = await connectWritable(device);
+  rememberConnection(kind, device, server, characteristic);
+  return characteristic;
 }
 
 async function findRemembered(bluetooth: Bluetooth, stored: PrinterDevice): Promise<BluetoothDevice> {
   if (!bluetooth.getDevices) {
     throw new Error(
-      `Chrome cannot reconnect to "${stored.name}" after a page reload. Open Settings → Bluetooth printer pairing and tap Re-pair.`,
+      `This Chrome can't reconnect to "${stored.name}" by itself after a reload. Open Settings → Bluetooth printer pairing and tap Pair once.`,
     );
   }
 

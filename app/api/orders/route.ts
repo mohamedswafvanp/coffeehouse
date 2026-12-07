@@ -3,7 +3,7 @@ import { ApiError, withAuth } from "@/lib/api";
 import { logAudit } from "@/lib/audit";
 import { endOfShopDay, shopDate, startOfShopDay } from "@/lib/format";
 import { calculateTotals } from "@/lib/money";
-import { nextOrderNumber } from "@/lib/order";
+import { nextBillNumber, nextOrderNumber, nextTokenNumber } from "@/lib/order";
 import { prisma } from "@/lib/prisma";
 import { createOrderSchema } from "@/lib/validation";
 
@@ -45,12 +45,14 @@ export const POST = withAuth(undefined, async (request, _context, user) => {
     throw new ApiError(400, "Table number is required for dine-in orders", "validation_error");
   }
 
-  const setting = await prisma.setting.findUnique({ where: { id: "shop" } });
   const ids = [...new Set(input.items.map((item) => item.menuItemId))];
-  const menuItems = await prisma.menuItem.findMany({
-    where: { id: { in: ids }, active: true },
-    select: { id: true, name: true, pricePaise: true },
-  });
+  const [setting, menuItems] = await Promise.all([
+    prisma.setting.findUnique({ where: { id: "shop" } }),
+    prisma.menuItem.findMany({
+      where: { id: { in: ids }, active: true },
+      select: { id: true, name: true, pricePaise: true },
+    }),
+  ]);
   if (menuItems.length !== ids.length) {
     throw new ApiError(400, "One or more menu items are unavailable", "validation_error");
   }
@@ -70,9 +72,13 @@ export const POST = withAuth(undefined, async (request, _context, user) => {
 
   const order = await prisma.$transaction(async (tx) => {
     const orderNo = await nextOrderNumber(tx);
+    const billNo = await nextBillNumber(tx);
+    const tokenNo = await nextTokenNumber(tx);
     return tx.order.create({
       data: {
         orderNo,
+        billNo,
+        tokenNo,
         supplierId: user.supplierId || "ADMIN",
         supplierName: user.name,
         tableNo: input.type === "DINE_IN" ? input.tableNo!.trim() : null,

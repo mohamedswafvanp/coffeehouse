@@ -6,15 +6,17 @@ import { apiFetch } from "@/lib/client";
 import { formatMoney } from "@/lib/format";
 import { calculateTotals } from "@/lib/money";
 import { deliverMessage, deliverPrintJobs } from "@/lib/print/deliver";
-import { Button, EmptyState, Panel, Toast } from "@/components/ui";
+import { warmPrinters } from "@/lib/print/web-bluetooth";
+import { Button, EmptyState, LoadingState, Panel, Spinner, Toast } from "@/components/ui";
 
 type MenuItem = { id: string; name: string; pricePaise: number; categoryId: string };
 type Category = { id: string; name: string; sortOrder: number; items: MenuItem[] };
 type MenuResponse = { categories: Category[]; taxPercent: number; shopName: string };
 type CartEntry = { item: MenuItem; qty: number; note: string };
 type PrintJobInfo = { id: string; kind: string; status: string; mode: string; browserUrl: string };
+type PrintKind = "KITCHEN" | "CASHIER" | "BOTH";
 type OrderResult = {
-  order: { id: string; orderNo: string; totalPaise: number };
+  order: { id: string; orderNo: string; billNo: number | null; tokenNo: number | null; totalPaise: number };
   printJobs: PrintJobInfo[];
   printFailures: { message: string }[];
   browserPrintRequired: boolean;
@@ -32,7 +34,12 @@ export function OrderScreen() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
   const [success, setSuccess] = useState<OrderResult | null>(null);
+  const [printKind, setPrintKind] = useState<PrintKind | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    void warmPrinters();
+  }, []);
 
   useEffect(() => {
     apiFetch<MenuResponse>("/api/menu")
@@ -119,9 +126,10 @@ export function OrderScreen() {
     }
   }
 
-  async function reprint(kind: "KITCHEN" | "CASHIER" | "BOTH") {
+  async function reprint(kind: PrintKind) {
     if (!success) return;
     setBusy(true);
+    setPrintKind(kind);
     try {
       const result = await apiFetch<{ printJobs: PrintJobInfo[]; printFailures: unknown[] }>(
         `/api/orders/${success.order.id}/print`,
@@ -137,6 +145,7 @@ export function OrderScreen() {
       setToast(error instanceof Error ? error.message : "Reprint failed");
     } finally {
       setBusy(false);
+      setPrintKind(null);
     }
   }
 
@@ -151,21 +160,27 @@ export function OrderScreen() {
           <div className="my-6 rounded-xl border border-gold/30 bg-roast-950 py-5">
             <p className="text-xs uppercase tracking-widest text-gold/70">Order number</p>
             <p className="mt-1 text-3xl font-black tracking-wider text-cream">{success.order.orderNo}</p>
+            <div className="mt-3 flex items-center justify-center gap-6 text-xs font-bold uppercase tracking-widest text-cream/55">
+              <span>Bill No <span className="ml-1 text-base tracking-normal text-gold">{String(success.order.billNo ?? 0).padStart(4, "0")}</span></span>
+              <span>Token <span className="ml-1 text-base tracking-normal text-gold">{String(success.order.tokenNo ?? 0).padStart(4, "0")}</span></span>
+            </div>
             <p className="mt-2 text-lg font-bold text-gold">{formatMoney(success.order.totalPaise)}</p>
           </div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-cream/40">Print options</p>
+          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-cream/40">
+            {printKind ? "Sending to printer..." : "Print options"}
+          </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <Button variant="secondary" onClick={() => reprint("KITCHEN")} disabled={busy}>
-              <Printer size={16} /> Kitchen Copy
+              {printKind === "KITCHEN" ? <Spinner size={16} /> : <Printer size={16} />} Kitchen Copy
             </Button>
             <Button variant="secondary" onClick={() => reprint("CASHIER")} disabled={busy}>
-              <Printer size={16} /> Customer Copy
+              {printKind === "CASHIER" ? <Spinner size={16} /> : <Printer size={16} />} Customer Copy
             </Button>
             <Button variant="secondary" onClick={() => reprint("BOTH")} disabled={busy}>
-              <Printer size={16} /> Print Both
+              {printKind === "BOTH" ? <Spinner size={16} /> : <Printer size={16} />} Print Both
             </Button>
           </div>
-          <Button className="mt-5 w-full" onClick={() => setSuccess(null)}>
+          <Button className="mt-5 w-full" onClick={() => setSuccess(null)} disabled={busy}>
             Take another order
           </Button>
         </Panel>
@@ -243,7 +258,7 @@ export function OrderScreen() {
       )}
 
       {loading ? (
-        <div className="py-20 text-center text-cream/50">Loading menu...</div>
+        <LoadingState label="Loading menu..." />
       ) : visibleItems.length === 0 ? (
         <EmptyState title="No items found" detail="Try a different search or category." />
       ) : (
@@ -284,7 +299,13 @@ export function OrderScreen() {
           </button>
           <p className="text-xl font-black text-gold">{formatMoney(totals.totalPaise)}</p>
           <Button size="lg" onClick={placeOrder} disabled={busy || itemCount === 0}>
-            {busy ? "Placing..." : "Place Order"}
+            {busy ? (
+              <>
+                <Spinner size={16} /> Placing...
+              </>
+            ) : (
+              "Place Order"
+            )}
           </Button>
         </div>
       </div>
@@ -376,7 +397,13 @@ export function OrderScreen() {
                 <span>{formatMoney(totals.totalPaise)}</span>
               </div>
               <Button className="w-full" size="lg" onClick={placeOrder} disabled={busy || itemCount === 0}>
-                {busy ? "Placing..." : "Place Order"}
+                {busy ? (
+              <>
+                <Spinner size={16} /> Placing...
+              </>
+            ) : (
+              "Place Order"
+            )}
               </Button>
             </div>
           </div>

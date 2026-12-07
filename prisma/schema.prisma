@@ -51,6 +51,8 @@ model MenuItem {
 model Order {
   id                String      @id @default(cuid())
   orderNo           String      @unique
+  billNo            Int?
+  tokenNo           Int?
   supplierId        String
   supplierName      String?
   tableNo           String?
@@ -168,4 +170,18 @@ model AuditLog {
 model DailyCounter {
   key   String @id
   value Int    @default(0)
+}
+
+model FinancialClose {
+  id           String   @id @default(cuid())
+  closedAt     DateTime @default(now())
+  periodStart  DateTime
+  orderCount   Int
+  salesPaise   Int
+  expensePaise Int
+  profitPaise  Int
+  closedBy     String?
+  note         String?
+
+  @@index([closedAt])
 }

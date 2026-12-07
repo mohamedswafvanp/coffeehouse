@@ -13,6 +13,8 @@ export type ReceiptData = {
   kind: ReceiptKind;
   orderId?: string;
   orderNo: string;
+  billNo?: number | null;
+  tokenNo?: number | null;
   createdAt: string;
   supplierName: string;
   tableNo: string | null;
@@ -68,10 +70,19 @@ function divider(character = "-"): ReceiptSegment {
   return line(character.repeat(PAPER_WIDTH), "divider");
 }
 
+function sequenceDigits(value: number | null | undefined, orderNo: string, width = 4) {
+  if (typeof value === "number" && value > 0) return String(value).padStart(width, "0");
+  const match = orderNo.match(/-(\d+)$/);
+  return match ? match[1].padStart(width, "0") : orderNo;
+}
+
 function kitchenTemplate(data: ReceiptData): ReceiptSegment[] {
+  const token = sequenceDigits(data.tokenNo, data.orderNo);
+  const bill = sequenceDigits(data.billNo, data.orderNo);
   const segments: ReceiptSegment[] = [
     line("KITCHEN SLIP", "centerLarge"),
     line(data.orderNo, "centerBold"),
+    line(`Token No: ${token}    Bill No: ${bill}`, "center"),
     line(shopDateTime(new Date(data.createdAt)), "center"),
     divider("="),
     line(`${data.orderType === "TAKEAWAY" ? "TAKEAWAY" : `TABLE ${data.tableNo || "-"}`}`, "large"),
@@ -107,6 +118,7 @@ function cashierTemplate(data: ReceiptData): ReceiptSegment[] {
   segments.push(line(`Date : ${shopDateTime(new Date(data.createdAt))}`));
   segments.push(line(`By   : ${data.supplierName}`));
   segments.push(line(`Mode : ${data.orderType === "TAKEAWAY" ? "Takeaway" : `Table ${data.tableNo || "-"}`}`));
+  segments.push(line(`Bill No: ${sequenceDigits(data.billNo, data.orderNo)}    Token No: ${sequenceDigits(data.tokenNo, data.orderNo)}`));
   segments.push(divider("="));
   segments.push(line(`${"ITEM".padEnd(27)}${"QTY".padStart(4)}${"RATE".padStart(8)}${"AMT".padStart(9)}`, "bold"));
   segments.push(divider());
@@ -135,6 +147,8 @@ function cashierTemplate(data: ReceiptData): ReceiptSegment[] {
 type ReceiptOrder = {
   id: string;
   orderNo: string;
+  billNo?: number | null;
+  tokenNo?: number | null;
   createdAt: Date | string;
   supplierId: string;
   supplierName: string | null;
@@ -162,6 +176,8 @@ export function buildOrderReceipt(order: ReceiptOrder, setting: ReceiptSetting, 
     kind,
     orderId: order.id,
     orderNo: order.orderNo,
+    billNo: order.billNo ?? null,
+    tokenNo: order.tokenNo ?? null,
     createdAt: new Date(order.createdAt).toISOString(),
     supplierName: order.supplierName || order.supplierId,
     tableNo: order.tableNo,
@@ -190,6 +206,8 @@ export function buildSampleReceipt(kind: ReceiptKind): ReceiptData {
   return {
     kind,
     orderNo: "TEST-0001",
+    billNo: 1,
+    tokenNo: 1,
     createdAt: new Date().toISOString(),
     supplierName: "Counter Staff",
     tableNo: "01",

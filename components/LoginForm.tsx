@@ -88,7 +88,7 @@ export function LoginForm({ next }: { next: string | null }) {
                   <input
                     {...register("supplierId")}
                     autoComplete="username"
-                    placeholder="SUP001"
+                    placeholder="Enter supplier ID"
                     className="w-full bg-transparent py-3 text-cream outline-none placeholder:text-cream/30"
                   />
                 </div>
@@ -130,10 +130,6 @@ export function LoginForm({ next }: { next: string | null }) {
             </button>
           </form>
         </div>
-
-        <p className="mt-5 text-center text-xs text-cream/35">
-          Demo supplier: SUP001 / supplier123 · Admin password from ADMIN_PASSWORD
-        </p>
       </div>
     </main>
   );

@@ -7,6 +7,7 @@ import {
   isWebBluetoothSupported,
   pairPrinter,
   setDevice,
+  warmPrinters,
   type PrinterDevice,
   type PrinterKind,
 } from "@/lib/print/web-bluetooth";
@@ -27,8 +28,16 @@ export function PrinterDeviceSetup() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
+    let mounted = true;
     setSupported(isWebBluetoothSupported());
     setAssigned({ KITCHEN: getDevice("KITCHEN"), CASHIER: getDevice("CASHIER") });
+    warmPrinters().finally(() => {
+      if (!mounted) return;
+      setAssigned({ KITCHEN: getDevice("KITCHEN"), CASHIER: getDevice("CASHIER") });
+    });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   async function pair(kind: PrinterKind) {
@@ -67,8 +76,8 @@ export function PrinterDeviceSetup() {
       ) : (
         <div className="space-y-3">
           <p className="text-xs text-cream/55">
-            Tap Pair, then choose the printer in Chrome&apos;s Bluetooth chooser. Keep this tab open while taking
-            orders; after a reload, tap Re-pair.
+            Tap Pair once and choose the printer in Chrome&apos;s Bluetooth chooser. The app keeps that connection open
+            and reconnects automatically after a reload whenever Chrome allows it.
           </p>
           {STATIONS.map(({ kind, label }) => {
             const current = assigned[kind];
@@ -106,6 +115,13 @@ export function PrinterDeviceSetup() {
       )}
 
       {message && <p className="mt-2 text-xs text-gold/80">{message}</p>}
+      {supported && (
+        <p className="mt-2 text-[11px] leading-relaxed text-cream/35">
+          If Chrome still asks you to pair again after reloading, open chrome://flags and enable
+          &quot;Web Bluetooth new permissions backend&quot;, then restart Chrome. Newer Chrome versions do this by
+          default.
+        </p>
+      )}
     </Panel>
   );
 }

@@ -15,8 +15,11 @@ const schema = z.object({
 export const POST = withAuth(undefined, async (request, context, user) => {
   const { id } = await context.params;
   const input = schema.parse(await request.json().catch(() => ({})));
-  const order = await getOrderForUser(id, user);
-  const setting = await prisma.setting.findUnique({ where: { id: "shop" } });
+  const [order, setting, config] = await Promise.all([
+    getOrderForUser(id, user),
+    prisma.setting.findUnique({ where: { id: "shop" } }),
+    getPrintConfig(),
+  ]);
   const receipt = buildOrderReceipt(
     order,
     setting || {
@@ -31,7 +34,6 @@ export const POST = withAuth(undefined, async (request, context, user) => {
     },
     "KITCHEN",
   );
-  const config = await getPrintConfig();
   const kinds = input.kind === "BOTH" ? (["KITCHEN", "CASHIER"] as const) : ([input.kind] as const);
   const { jobs, results } = await queuePrintJobs(receipt, config, [...kinds]);
 
