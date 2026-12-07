@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Printer,
   ReceiptText,
   Settings,
   ShoppingBag,
@@ -40,6 +41,7 @@ const adminNav: NavItem[] = [
 const supplierNav: NavItem[] = [
   { href: "/supplier", label: "Take Order", icon: ShoppingBag },
   { href: "/supplier/orders", label: "My Orders", icon: ClipboardList },
+  { href: "/supplier/printers", label: "Printers", icon: Printer },
 ];
 
 export function AppShell({

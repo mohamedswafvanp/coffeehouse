@@ -17,7 +17,7 @@ import {
 import { Wallet, Receipt, TrendingUp, TrendingDown, Coffee } from "lucide-react";
 import { apiFetch } from "@/lib/client";
 import { formatMoney, shopDateTime } from "@/lib/format";
-import { Panel, SectionTitle, Toast } from "@/components/ui";
+import { Panel, SectionTitle, Spinner, Toast } from "@/components/ui";
 
 type Summary = { salesPaise: number; expensesPaise: number; netPaise: number; orderCount: number };
 type DashboardData = {
@@ -31,6 +31,41 @@ type DashboardData = {
 };
 
 const chartColors = ["#d9a441", "#b83a2b", "#4f9d69", "#7a5136", "#f5ead7", "#c97b3c"];
+const CACHE_KEY = "coffee.dashboard.cache";
+
+function SkeletonBlock({ className }: { className?: string }) {
+  return <div className={`animate-pulse rounded-xl bg-roast-800/80 ${className || ""}`} />;
+}
+
+function DashboardSkeleton() {
+  return (
+    <div>
+      <SectionTitle title="Dashboard" subtitle="Today, week and month at a glance." />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((index) => (
+          <Panel key={index} className="p-4">
+            <SkeletonBlock className="h-3 w-24" />
+            <SkeletonBlock className="mt-3 h-7 w-32" />
+            <SkeletonBlock className="mt-2 h-3 w-20" />
+          </Panel>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Panel className="p-4">
+          <SkeletonBlock className="h-4 w-40" />
+          <SkeletonBlock className="mt-4 h-64" />
+        </Panel>
+        <Panel className="p-4">
+          <SkeletonBlock className="h-4 w-40" />
+          <SkeletonBlock className="mt-4 h-64" />
+        </Panel>
+      </div>
+      <div className="mt-6 flex items-center justify-center gap-2 text-xs font-semibold text-cream/45">
+        <Spinner size={16} className="text-gold" /> Loading dashboard...
+      </div>
+    </div>
+  );
+}
 
 function StatCard({ label, value, detail, icon }: { label: string; value: string; detail: string; icon: React.ReactNode }) {
   return (
@@ -52,13 +87,35 @@ export function Dashboard() {
   const [toast, setToast] = useState("");
 
   useEffect(() => {
+    let active = true;
+    try {
+      const cached = window.sessionStorage.getItem(CACHE_KEY);
+      if (cached) setData(JSON.parse(cached) as DashboardData);
+    } catch {
+      // Ignore a corrupted cache and wait for fresh data.
+    }
+
     apiFetch<DashboardData>("/api/dashboard")
-      .then(setData)
-      .catch((error) => setToast(error instanceof Error ? error.message : "Could not load dashboard"));
+      .then((fresh) => {
+        if (!active) return;
+        setData(fresh);
+        try {
+          window.sessionStorage.setItem(CACHE_KEY, JSON.stringify(fresh));
+        } catch {
+          // Storage can be full or blocked; the live data still renders.
+        }
+      })
+      .catch((error) => {
+        if (active) setToast(error instanceof Error ? error.message : "Could not load dashboard");
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (!data) {
-    return <div className="py-20 text-center text-cream/50">{toast || "Loading dashboard..."}</div>;
+    return <DashboardSkeleton />;
   }
 
   return (

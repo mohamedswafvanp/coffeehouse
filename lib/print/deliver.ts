@@ -80,7 +80,7 @@ export async function deliverPrintJobs(jobs: DeliverableJob[]): Promise<DeliverR
 
 export function deliverMessage(result: DeliverResult) {
   if (result.missingDevice.length > 0) {
-    return `Pair a ${result.missingDevice.join(" and ").toLowerCase()} printer in Settings on this device.`;
+    return `Pair the ${result.missingDevice.join(" and ").toLowerCase()} printer on this device from the Printers page, then tap print again.`;
   }
   if (result.failed.length > 0) return `Print failed: ${result.failed.join("; ")}`;
   if (result.bluetoothPrinted > 0) return "Slips sent to the Bluetooth printer.";
