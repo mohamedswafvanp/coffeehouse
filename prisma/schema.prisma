@@ -107,7 +107,7 @@ model Setting {
   tagline          String   @default("Imagination and Inspiration")
   address          String   @default("Puzhal-Ambattur Road, Surappettu - 600 066")
   branches         String   @default("Potheri, Rathinamangalam, Thailavaram")
-  phone            String?
+  phone            String?  @default("+91 98470 16595")
   gstin            String?
   footer           String   @default("Thank you! Visit again")
   taxPercent       Float    @default(0)

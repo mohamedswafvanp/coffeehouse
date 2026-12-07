@@ -107,7 +107,9 @@ export const POST = withAuth(undefined, async (request, _context, user) => {
   );
 
   const config = await getPrintConfig();
-  const { jobs, results } = await queuePrintJobs(receipt, config);
+  const kinds =
+    input.print === false ? ([] as ("KITCHEN" | "CASHIER")[]) : (["KITCHEN", "CASHIER"] as ("KITCHEN" | "CASHIER")[]);
+  const { jobs, results } = await queuePrintJobs(receipt, config, kinds);
   const printJobs = jobs.map((job) => ({
     id: job.id,
     kind: job.kind,

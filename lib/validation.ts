@@ -35,6 +35,7 @@ export const createOrderSchema = z.object({
   type: z.enum(ORDER_TYPES),
   tableNo: z.string().trim().max(20).optional().nullable(),
   note: z.string().trim().max(500).optional().nullable(),
+  print: z.boolean().optional(),
   items: z
     .array(
       z.object({

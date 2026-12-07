@@ -40,9 +40,12 @@ export type ReceiptStyle =
   | "centerLarge"
   | "divider";
 
-export type ReceiptSegment = { text: string; style: ReceiptStyle };
+export type ReceiptSegment =
+  | { type: "text"; text: string; style: ReceiptStyle }
+  | { type: "row"; label: string; value: string; style: ReceiptStyle };
 
 export const PAPER_WIDTH = 48;
+export const SHOP_PHONE = "+91 98470 16595";
 
 export function formatPrintAmount(paise: number) {
   return `Rs.${(paise / 100).toFixed(paise % 100 === 0 ? 0 : 2)}`;
@@ -54,7 +57,11 @@ export function receiptTemplate(data: ReceiptData): ReceiptSegment[] {
 }
 
 function line(text: string, style: ReceiptStyle = "normal"): ReceiptSegment {
-  return { text, style };
+  return { type: "text", text, style };
+}
+
+function row(label: string, value: string, style: ReceiptStyle = "normal"): ReceiptSegment {
+  return { type: "row", label, value, style };
 }
 
 function divider(character = "-"): ReceiptSegment {
@@ -86,13 +93,15 @@ function kitchenTemplate(data: ReceiptData): ReceiptSegment[] {
 }
 
 function cashierTemplate(data: ReceiptData): ReceiptSegment[] {
+  const phone = data.phone || SHOP_PHONE;
   const segments: ReceiptSegment[] = [
     line(data.shopName, "centerLarge"),
     line(data.tagline, "center"),
     line(data.address, "center"),
     line(`Branches: ${data.branches}`, "center"),
+    line(`Ph: ${phone}`, "center"),
+    line("Home Delivery Available", "centerBold"),
   ];
-  if (data.phone) segments.push(line(`Ph: ${data.phone}`, "center"));
   if (data.gstin) segments.push(line(`GSTIN: ${data.gstin}`, "center"));
   segments.push(divider("="));
   segments.push(line(`Order: ${data.orderNo}`));
@@ -100,7 +109,7 @@ function cashierTemplate(data: ReceiptData): ReceiptSegment[] {
   segments.push(line(`By   : ${data.supplierName}`));
   segments.push(line(`Mode : ${data.orderType === "TAKEAWAY" ? "Takeaway" : `Table ${data.tableNo || "-"}`}`));
   segments.push(divider("="));
-  segments.push(line("ITEM                       QTY    RATE     AMT", "bold"));
+  segments.push(line(`${"ITEM".padEnd(27)}${"QTY".padStart(4)}${"RATE".padStart(8)}${"AMT".padStart(9)}`, "bold"));
   segments.push(divider());
 
   for (const item of data.items) {
@@ -113,20 +122,14 @@ function cashierTemplate(data: ReceiptData): ReceiptSegment[] {
   }
 
   segments.push(divider("="));
-  segments.push(rightLine("SUBTOTAL", formatMoney(data.subtotalPaise)));
-  if (data.taxPaise > 0) segments.push(rightLine(`TAX (${data.taxPercent}%)`, formatMoney(data.taxPaise)));
+  segments.push(row("SUBTOTAL", formatMoney(data.subtotalPaise)));
+  if (data.taxPaise > 0) segments.push(row(`TAX (${data.taxPercent}%)`, formatMoney(data.taxPaise)));
   segments.push(divider("="));
-  segments.push(rightLine("GRAND TOTAL", formatMoney(data.totalPaise), "large"));
+  segments.push(row("GRAND TOTAL", formatMoney(data.totalPaise), "large"));
   segments.push(divider("="));
   segments.push(line(data.footer || "Thank you! Visit again", "centerBold"));
   segments.push(line(""));
   return segments;
-}
-
-function rightLine(label: string, value: string, style: ReceiptStyle = "normal"): ReceiptSegment {
-  const padded = `${label}${value}`;
-  if (padded.length >= PAPER_WIDTH) return line(padded, style);
-  return line(`${label}${" ".repeat(PAPER_WIDTH - padded.length)}${value}`, style);
 }
 
 type ReceiptOrder = {
@@ -202,7 +205,7 @@ export function buildSampleReceipt(kind: ReceiptKind): ReceiptData {
     tagline: "Imagination and Inspiration",
     address: "Puzhal-Ambattur Road, Surappettu - 600 066",
     branches: "Potheri, Rathinamangalam, Thailavaram",
-    phone: null,
+    phone: SHOP_PHONE,
     gstin: null,
     footer: "Thank you! Visit again",
     taxPercent: 0,

@@ -98,6 +98,7 @@ export function OrderScreen() {
           type,
           tableNo: type === "DINE_IN" ? tableNo.trim() : null,
           note: note.trim() || null,
+          print: false,
           items: entries.map((entry) => ({
             menuItemId: entry.item.id,
             qty: entry.qty,
@@ -105,18 +106,12 @@ export function OrderScreen() {
           })),
         }),
       });
-      const delivered = await deliverPrintJobs(result.printJobs);
-      if (result.printFailures.length > 0) {
-        setToast("Order saved. Printer offline - slips queued for retry.");
-      } else {
-        const message = deliverMessage(delivered);
-        if (message) setToast(message);
-      }
       setSuccess(result);
       setCart({});
       setTableNo("");
       setNote("");
       setCartOpen(false);
+      setToast("Order placed. Choose a copy to print.");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
       setToast(error instanceof Error ? error.message : "Could not place order");
@@ -153,21 +148,22 @@ export function OrderScreen() {
         <Panel className="mx-auto max-w-xl p-6 text-center">
           <CheckCircle2 size={56} className="mx-auto mb-3 text-matcha" />
           <h1 className="text-2xl font-black text-cream">Order placed</h1>
-          <p className="mt-1 text-sm text-cream/55">Both slips have been queued for printing.</p>
+          <p className="mt-1 text-sm text-cream/55">Order saved. Choose what you want to print.</p>
           <div className="my-6 rounded-xl border border-gold/30 bg-roast-950 py-5">
             <p className="text-xs uppercase tracking-widest text-gold/70">Order number</p>
             <p className="mt-1 text-3xl font-black tracking-wider text-cream">{success.order.orderNo}</p>
             <p className="mt-2 text-lg font-bold text-gold">{formatMoney(success.order.totalPaise)}</p>
           </div>
+          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-cream/40">Print options</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <Button variant="secondary" onClick={() => reprint("KITCHEN")} disabled={busy}>
-              <Printer size={16} /> Kitchen
+              <Printer size={16} /> Kitchen Copy
             </Button>
             <Button variant="secondary" onClick={() => reprint("CASHIER")} disabled={busy}>
-              <Printer size={16} /> Cashier
+              <Printer size={16} /> Customer Copy
             </Button>
             <Button variant="secondary" onClick={() => reprint("BOTH")} disabled={busy}>
-              <Printer size={16} /> Both
+              <Printer size={16} /> Print Both
             </Button>
           </div>
           <Button className="mt-5 w-full" onClick={() => setSuccess(null)}>

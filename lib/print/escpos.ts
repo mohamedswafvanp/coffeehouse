@@ -1,4 +1,4 @@
-import { PAPER_WIDTH, receiptTemplate, type ReceiptData } from "@/lib/print/receipt";
+import { PAPER_WIDTH, receiptTemplate, type ReceiptData, type ReceiptStyle } from "@/lib/print/receipt";
 
 const ESC = 0x1b;
 const GS = 0x1d;
@@ -25,22 +25,50 @@ function wrap(value: string, width: number) {
   return result;
 }
 
+function isLarge(style: ReceiptStyle) {
+  return style === "large" || style === "centerLarge";
+}
+
+function isCentered(style: ReceiptStyle) {
+  return style === "center" || style === "centerBold" || style === "centerLarge";
+}
+
+function styleByte(style: ReceiptStyle) {
+  if (isLarge(style)) return 0x38;
+  if (style === "bold" || style === "centerBold") return 0x08;
+  return 0x00;
+}
+
+function effectiveWidth(style: ReceiptStyle) {
+  return isLarge(style) ? Math.floor(PAPER_WIDTH / 2) : PAPER_WIDTH;
+}
+
+function rowLines(label: string, value: string, style: ReceiptStyle) {
+  const width = effectiveWidth(style);
+  const left = ascii(label);
+  const right = ascii(value);
+  if (left.length + right.length + 1 <= width) {
+    return [`${left}${" ".repeat(width - left.length - right.length)}${right}`];
+  }
+  if (right.length >= width) return [left.slice(0, width), right];
+  return [left.slice(0, width), `${" ".repeat(width - right.length)}${right}`];
+}
+
 export function buildEscPos(data: ReceiptData, options: { drawerKick?: boolean; cut?: boolean } = {}) {
   const chunks: Buffer[] = [Buffer.from([ESC, 0x40])];
 
   for (const segment of receiptTemplate(data)) {
-    const centered = segment.style === "center" || segment.style === "centerBold" || segment.style === "centerLarge";
-    const width = segment.style === "large" || segment.style === "centerLarge" ? Math.floor(PAPER_WIDTH / 2) : PAPER_WIDTH;
-    const styleByte =
-      segment.style === "large" || segment.style === "centerLarge"
-        ? 0x38
-        : segment.style === "bold" || segment.style === "centerBold"
-          ? 0x08
-          : 0x00;
+    const width = effectiveWidth(segment.style);
+    const centered = isCentered(segment.style);
 
     chunks.push(Buffer.from([ESC, 0x61, centered ? 0x01 : 0x00]));
-    chunks.push(Buffer.from([ESC, 0x21, styleByte]));
-    for (const part of wrap(segment.text, width)) {
+    chunks.push(Buffer.from([ESC, 0x21, styleByte(segment.style)]));
+
+    const lines = segment.type === "row"
+      ? rowLines(segment.label, segment.value, segment.style)
+      : wrap(segment.text, width);
+
+    for (const part of lines) {
       chunks.push(Buffer.from(ascii(part), "ascii"), Buffer.from([LINE_FEED]));
     }
   }

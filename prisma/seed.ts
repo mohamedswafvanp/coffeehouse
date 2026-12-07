@@ -217,7 +217,7 @@ async function main() {
   await prisma.setting.upsert({
     where: { id: "shop" },
     update: {},
-    create: { id: "shop" },
+    create: { id: "shop", phone: "+91 98470 16595" },
   });
 
   await prisma.printerConfig.upsert({
