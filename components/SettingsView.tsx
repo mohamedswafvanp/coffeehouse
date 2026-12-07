@@ -151,9 +151,9 @@ export function SettingsView() {
             <Field label="Tagline" error={shopForm.formState.errors.tagline?.message}><input {...shopForm.register("tagline")} className={inputClass} /></Field>
             <Field label="Address" error={shopForm.formState.errors.address?.message}><input {...shopForm.register("address")} className={inputClass} /></Field>
             <Field label="Branches" error={shopForm.formState.errors.branches?.message}><input {...shopForm.register("branches")} className={inputClass} /></Field>
-            <Field label="Phone" error={shopForm.formState.errors.phone?.message}><input {...shopForm.register("phone")} className={inputClass} /></Field>
+            <Field label="Print phone number" hint="Shown on the customer bill" error={shopForm.formState.errors.phone?.message}><input {...shopForm.register("phone")} className={inputClass} placeholder="+91 98470 16595" /></Field>
             <Field label="GSTIN (optional)" error={shopForm.formState.errors.gstin?.message}><input {...shopForm.register("gstin")} className={inputClass} /></Field>
-            <Field label="Receipt footer" error={shopForm.formState.errors.footer?.message}><input {...shopForm.register("footer")} className={inputClass} /></Field>
+            <Field label="Receipt footer" hint="Printed above 'Home Delivery Available'" error={shopForm.formState.errors.footer?.message}><input {...shopForm.register("footer")} className={inputClass} /></Field>
             <Field label="Tax % (optional)" error={shopForm.formState.errors.taxPercent?.message}><input type="number" step="0.01" {...shopForm.register("taxPercent", { valueAsNumber: true })} className={inputClass} /></Field>
             <label className="flex items-center gap-2 text-sm md:col-span-2"><input type="checkbox" {...shopForm.register("autoPrint")} className="h-4 w-4 accent-[#d9a441]" /> Attempt network printing on every order</label>
             <div className="md:col-span-2"><Button type="submit" disabled={busy}><Save size={16} /> Save settings</Button></div>

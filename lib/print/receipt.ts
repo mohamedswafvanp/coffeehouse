@@ -100,7 +100,6 @@ function cashierTemplate(data: ReceiptData): ReceiptSegment[] {
     line(data.address, "center"),
     line(`Branches: ${data.branches}`, "center"),
     line(`Ph: ${phone}`, "center"),
-    line("Home Delivery Available", "centerBold"),
   ];
   if (data.gstin) segments.push(line(`GSTIN: ${data.gstin}`, "center"));
   segments.push(divider("="));
@@ -127,7 +126,8 @@ function cashierTemplate(data: ReceiptData): ReceiptSegment[] {
   segments.push(divider("="));
   segments.push(row("GRAND TOTAL", formatMoney(data.totalPaise), "large"));
   segments.push(divider("="));
-  segments.push(line(data.footer || "Thank you! Visit again", "centerBold"));
+  segments.push(line("Home Delivery Available", "centerBold"));
+  segments.push(line(data.footer || "Thank you! Visit again", "center"));
   segments.push(line(""));
   return segments;
 }
