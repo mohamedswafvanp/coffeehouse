@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertTriangle, BookOpenCheck, Code2, KeyRound, Lock, Printer, RotateCcw, Save, Trash2 } from "lucide-react";
+import { AlertTriangle, BookOpenCheck, KeyRound, Lock, Printer, RotateCcw, Save, Trash2 } from "lucide-react";
 import { z } from "zod";
 import { apiFetch } from "@/lib/client";
 import { formatMoney, shopDateTime } from "@/lib/format";
 import { deliverMessage, deliverPrintJobs } from "@/lib/print/deliver";
 import { passwordSchema, printerSchema, settingsSchema } from "@/lib/validation";
 import { PrinterDeviceSetup } from "@/components/PrinterDeviceSetup";
-import { Button, DeveloperCredit, Field, LoadingState, Panel, SectionTitle, Spinner, Toast, inputClass } from "@/components/ui";
+import { Button, Field, LoadingState, Panel, SectionTitle, Spinner, Toast, inputClass } from "@/components/ui";
 
 type Settings = z.input<typeof settingsSchema> & { id: string };
 type Printer = z.input<typeof printerSchema>;
@@ -50,7 +50,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "go
 }
 
 export function SettingsView() {
-  const [tab, setTab] = useState<"shop" | "printer" | "closing" | "password" | "developer">("shop");
+  const [tab, setTab] = useState<"shop" | "printer" | "closing" | "password">("shop");
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
   const [closing, setClosing] = useState<ClosingInfo | null>(null);
@@ -243,9 +243,9 @@ export function SettingsView() {
       <Toast message={toast} />
       <SectionTitle title="Settings" subtitle="Shop details, tax, receipts and printer configuration." />
       <div className="mb-4 flex gap-2 overflow-x-auto">
-        {(["shop", "printer", "closing", "password", "developer"] as const).map((item) => (
+        {(["shop", "printer", "closing", "password"] as const).map((item) => (
           <button key={item} type="button" onClick={() => setTab(item)} className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-bold ${tab === item ? "bg-gold text-roast-950" : "border border-roast-600 text-cream/60"}`}>
-            {item === "shop" ? "Shop & Tax" : item === "printer" ? "Printer" : item === "closing" ? "Closing & Reset" : item === "password" ? "Admin Password" : "Developer"}
+            {item === "shop" ? "Shop & Tax" : item === "printer" ? "Printer" : item === "closing" ? "Closing & Reset" : "Admin Password"}
           </button>
         ))}
       </div>
@@ -420,13 +420,6 @@ export function SettingsView() {
             </Field>
             <Button type="submit" disabled={busy}>Change password</Button>
           </form>
-        </Panel>
-      )}
-
-      {tab === "developer" && (
-        <Panel className="p-4">
-          <div className="mb-4 flex items-center gap-2 text-gold"><Code2 size={18} /><p className="font-bold">Developer information</p></div>
-          <DeveloperCredit detailed />
         </Panel>
       )}
     </div>

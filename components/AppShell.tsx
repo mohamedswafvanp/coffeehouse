@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  Building2,
   ClipboardList,
   Coffee,
   FileBarChart,
@@ -37,12 +38,14 @@ const adminNav: NavItem[] = [
   { href: "/reports", label: "Reports", icon: FileBarChart },
   { href: "/print-jobs", label: "Print Queue", icon: ReceiptText },
   { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/developer", label: "Developer Info", icon: Building2 },
 ];
 
 const supplierNav: NavItem[] = [
   { href: "/supplier", label: "Take Order", icon: ShoppingBag },
   { href: "/supplier/orders", label: "My Orders", icon: ClipboardList },
   { href: "/supplier/printers", label: "Printers", icon: Printer },
+  { href: "/developer", label: "Developer Info", icon: Building2 },
 ];
 
 export function AppShell({

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import clsx from "clsx";
 import { Building2, Code2, Instagram, Phone } from "lucide-react";
 
@@ -19,32 +20,51 @@ export function DeveloperCredit({ detailed = false }: { detailed?: boolean }) {
   }
 
   return (
-    <div className="space-y-3 text-sm text-cream/70">
-      <div className="flex items-center gap-3">
-        <Building2 size={18} className="shrink-0 text-gold" />
-        <div>
-          <p className="font-bold text-cream">{developerInfo.company}</p>
-          <p className="text-xs text-cream/50">{developerInfo.firm} · Software design and development</p>
+    <div className="space-y-5">
+      <div className="rounded-xl bg-white p-3">
+        <div className="relative h-32 w-full sm:h-40">
+          <Image
+            src="/safbblogowhitebg.png"
+            alt={`${developerInfo.company} logo`}
+            fill
+            sizes="(max-width: 768px) 100vw, 600px"
+            className="object-contain"
+          />
         </div>
       </div>
-      <div className="flex items-center gap-3">
-        <Code2 size={18} className="shrink-0 text-gold" />
-        <p>
-          Developed by <span className="font-semibold text-cream">{developerInfo.developer}</span>
-        </p>
+      <div>
+        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-gold">Company</p>
+        <div className="space-y-3 text-sm text-cream/70">
+          <div className="flex items-center gap-3">
+            <Building2 size={18} className="shrink-0 text-gold" />
+            <div>
+              <p className="font-bold text-cream">{developerInfo.company}</p>
+              <p className="text-xs text-cream/50">{developerInfo.firm} · Software design and development</p>
+            </div>
+          </div>
+          <a href={`tel:${developerInfo.phone}`} className="flex items-center gap-3 hover:text-gold">
+            <Phone size={18} className="shrink-0 text-gold" />
+            {developerInfo.phone}
+          </a>
+          <a
+            href={`https://www.instagram.com/${developerInfo.instagram}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-3 hover:text-gold"
+          >
+            <Instagram size={18} className="shrink-0 text-gold" />@{developerInfo.instagram}
+          </a>
+        </div>
       </div>
-      <a href={`tel:${developerInfo.phone}`} className="flex items-center gap-3 hover:text-gold">
-        <Phone size={18} className="shrink-0 text-gold" />
-        {developerInfo.phone}
-      </a>
-      <a
-        href={`https://www.instagram.com/${developerInfo.instagram}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-3 hover:text-gold"
-      >
-        <Instagram size={18} className="shrink-0 text-gold" />@{developerInfo.instagram}
-      </a>
+      <div>
+        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-gold">Developer</p>
+        <div className="flex items-center gap-3 text-sm text-cream/70">
+          <Code2 size={18} className="shrink-0 text-gold" />
+          <p>
+            Developed by <span className="font-semibold text-cream">{developerInfo.developer}</span>
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

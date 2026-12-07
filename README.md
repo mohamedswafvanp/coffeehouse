@@ -66,6 +66,7 @@ For a deployed instance set `NEXT_PUBLIC_APP_URL` to the public HTTPS origin. Se
 - `/reports`: sales, expenses, profit, top items, date ranges, CSV/PDF export.
 - `/settings`: shop details, GST %, printer mode/IP, test print, admin password.
 - `/print-jobs`: failed and pending print jobs with retry and browser print links.
+- `/developer`: SafBinaries company details and developer information.
 
 Suppliers can only read the menu and create/read their own orders. All mutation APIs, expenses, suppliers, menu management, reports, settings, and print queue APIs are admin-only.
 
