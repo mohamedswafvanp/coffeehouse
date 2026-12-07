@@ -5,9 +5,6 @@ import { endOfShopDay, shopDate, startOfShopDay } from "@/lib/format";
 import { calculateTotals } from "@/lib/money";
 import { nextOrderNumber } from "@/lib/order";
 import { prisma } from "@/lib/prisma";
-import { buildOrderReceipt } from "@/lib/print/receipt";
-import { getPrintConfig, queuePrintJobs } from "@/lib/print/queue";
-import { createPrintToken } from "@/lib/print/token";
 import { createOrderSchema } from "@/lib/validation";
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -91,33 +88,6 @@ export const POST = withAuth(undefined, async (request, _context, user) => {
     });
   });
 
-  const receipt = buildOrderReceipt(
-    { ...order, createdAt: order.createdAt.toISOString() },
-    setting || {
-      shopName: "COFFEE HOUSE",
-      tagline: "Imagination and Inspiration",
-      address: "Puzhal-Ambattur Road, Surappettu - 600 066",
-      branches: "Potheri, Rathinamangalam, Thailavaram",
-      phone: null,
-      gstin: null,
-      footer: "Thank you! Visit again",
-      taxPercent: 0,
-    },
-    "KITCHEN",
-  );
-
-  const config = await getPrintConfig();
-  const kinds =
-    input.print === false ? ([] as ("KITCHEN" | "CASHIER")[]) : (["KITCHEN", "CASHIER"] as ("KITCHEN" | "CASHIER")[]);
-  const { jobs, results } = await queuePrintJobs(receipt, config, kinds);
-  const printJobs = jobs.map((job) => ({
-    id: job.id,
-    kind: job.kind,
-    status: job.status,
-    mode: job.mode,
-    browserUrl: `/print/${job.id}?token=${createPrintToken(job.id)}`,
-  }));
-
   await logAudit({
     action: "ORDER_CREATED",
     actorId: user.id,
@@ -126,11 +96,12 @@ export const POST = withAuth(undefined, async (request, _context, user) => {
     details: `${order.orderNo} total ${totals.totalPaise} paise`,
   });
 
-  const printFailures = results.filter((result) => !result.printed && result.status === "FAILED");
+  // Orders never print on their own. The client asks the user which copy to
+  // print and then calls POST /api/orders/[id]/print for the chosen kind.
   return NextResponse.json({
-    order: { ...order, printJobs },
-    printJobs,
-    printFailures,
-    browserPrintRequired: config.mode === "BROWSER",
+    order: { ...order, printJobs: [] },
+    printJobs: [],
+    printFailures: [],
+    browserPrintRequired: false,
   });
 });

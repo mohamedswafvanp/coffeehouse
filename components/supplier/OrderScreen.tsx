@@ -98,7 +98,6 @@ export function OrderScreen() {
           type,
           tableNo: type === "DINE_IN" ? tableNo.trim() : null,
           note: note.trim() || null,
-          print: false,
           items: entries.map((entry) => ({
             menuItemId: entry.item.id,
             qty: entry.qty,
@@ -285,7 +284,7 @@ export function OrderScreen() {
           </button>
           <p className="text-xl font-black text-gold">{formatMoney(totals.totalPaise)}</p>
           <Button size="lg" onClick={placeOrder} disabled={busy || itemCount === 0}>
-            {busy ? "Placing..." : "Place Order & Print"}
+            {busy ? "Placing..." : "Place Order"}
           </Button>
         </div>
       </div>
@@ -377,7 +376,7 @@ export function OrderScreen() {
                 <span>{formatMoney(totals.totalPaise)}</span>
               </div>
               <Button className="w-full" size="lg" onClick={placeOrder} disabled={busy || itemCount === 0}>
-                {busy ? "Placing..." : "Place Order & Print"}
+                {busy ? "Placing..." : "Place Order"}
               </Button>
             </div>
           </div>
