@@ -14,3 +14,6 @@ public/receipts
 .DS_Store
 npm-debug.log*
 coverage
+
+.vercel
+.env*

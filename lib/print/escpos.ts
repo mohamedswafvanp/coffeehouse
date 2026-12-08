@@ -30,7 +30,7 @@ function isLarge(style: ReceiptStyle) {
 }
 
 function isCentered(style: ReceiptStyle) {
-  return style === "center" || style === "centerBold" || style === "centerLarge";
+  return style === "center" || style === "centerBold" || style === "centerLarge" || style === "highlight";
 }
 
 function styleByte(style: ReceiptStyle) {
@@ -58,6 +58,20 @@ export function buildEscPos(data: ReceiptData, options: { drawerKick?: boolean; 
   const chunks: Buffer[] = [Buffer.from([ESC, 0x40])];
 
   for (const segment of receiptTemplate(data)) {
+    if (segment.type === "text" && segment.style === "highlight") {
+      const text = ascii(segment.text).slice(0, PAPER_WIDTH);
+      const total = Math.max(0, PAPER_WIDTH - text.length);
+      const leftPad = Math.floor(total / 2);
+      const band = `${" ".repeat(leftPad)}${text}${" ".repeat(total - leftPad)}`;
+      chunks.push(Buffer.from([ESC, 0x61, 0x00]));
+      chunks.push(Buffer.from([ESC, 0x21, 0x08]));
+      chunks.push(Buffer.from([GS, 0x42, 0x01]));
+      chunks.push(Buffer.from(band, "ascii"), Buffer.from([LINE_FEED]));
+      chunks.push(Buffer.from([GS, 0x42, 0x00]));
+      chunks.push(Buffer.from([ESC, 0x21, 0x00]));
+      continue;
+    }
+
     const width = effectiveWidth(segment.style);
     const centered = isCentered(segment.style);
 

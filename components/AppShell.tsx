@@ -25,6 +25,7 @@ import clsx from "clsx";
 import { apiFetch } from "@/lib/client";
 import type { Role } from "@/lib/session";
 import { DeveloperCredit } from "@/components/ui";
+import { InstallApp } from "@/components/Pwa";
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ size?: number }> };
 
@@ -146,6 +147,7 @@ export function AppShell({
             Imagination and Inspiration · Puzhal-Ambattur Road, Surappettu
           </div>
           <div className="flex items-center gap-2">
+            <InstallApp />
             <span className="hidden rounded-full border border-gold/25 px-3 py-1 text-xs font-bold text-gold sm:inline">
               {user.role === "ADMIN" ? "ADMIN" : user.supplierId}
             </span>

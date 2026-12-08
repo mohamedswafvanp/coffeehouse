@@ -16,6 +16,8 @@ function styleClass(style: ReceiptStyle) {
       return "text-center font-bold";
     case "centerLarge":
       return "text-center font-black text-[22px] leading-tight";
+    case "highlight":
+      return "receipt-highlight text-center font-black text-[14px] leading-tight";
     case "divider":
       return "overflow-hidden";
     default:

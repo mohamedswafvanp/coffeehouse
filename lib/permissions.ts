@@ -28,6 +28,9 @@ export function isPublicPath(path: string) {
     path === "/" ||
     path === "/login" ||
     path === "/unauthorized" ||
+    path === "/manifest.webmanifest" ||
+    path === "/sw.js" ||
+    path === "/offline" ||
     path.startsWith("/print/") ||
     path.startsWith("/api/auth/login") ||
     path.startsWith("/api/print-agent/") ||

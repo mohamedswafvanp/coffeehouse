@@ -40,6 +40,7 @@ export type ReceiptStyle =
   | "center"
   | "centerBold"
   | "centerLarge"
+  | "highlight"
   | "divider";
 
 export type ReceiptSegment =
@@ -82,7 +83,7 @@ function kitchenTemplate(data: ReceiptData): ReceiptSegment[] {
   const segments: ReceiptSegment[] = [
     line("KITCHEN SLIP", "centerLarge"),
     line(data.orderNo, "centerBold"),
-    line(`Token No: ${token}    Bill No: ${bill}`, "center"),
+    line(`TOKEN NO ${token}   BILL NO ${bill}`, "highlight"),
     line(shopDateTime(new Date(data.createdAt)), "center"),
     divider("="),
     line(`${data.orderType === "TAKEAWAY" ? "TAKEAWAY" : `TABLE ${data.tableNo || "-"}`}`, "large"),
@@ -118,7 +119,7 @@ function cashierTemplate(data: ReceiptData): ReceiptSegment[] {
   segments.push(line(`Date : ${shopDateTime(new Date(data.createdAt))}`));
   segments.push(line(`By   : ${data.supplierName}`));
   segments.push(line(`Mode : ${data.orderType === "TAKEAWAY" ? "Takeaway" : `Table ${data.tableNo || "-"}`}`));
-  segments.push(line(`Bill No: ${sequenceDigits(data.billNo, data.orderNo)}    Token No: ${sequenceDigits(data.tokenNo, data.orderNo)}`));
+  segments.push(line(`Bill No: ${sequenceDigits(data.billNo, data.orderNo)}    Token No: ${sequenceDigits(data.tokenNo, data.orderNo)}`, "highlight"));
   segments.push(divider("="));
   segments.push(line(`${"ITEM".padEnd(27)}${"QTY".padStart(4)}${"RATE".padStart(8)}${"AMT".padStart(9)}`, "bold"));
   segments.push(divider());
